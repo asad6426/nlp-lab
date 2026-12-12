@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="bn" data-l="bn"><head><meta charset="utf-8">
+<title>NLP and tokenization lesson</title>
+<meta name="claude:search" content="An animated, interactive lesson on Natural Language Processing for students, switchable between Bangla and English. It plays the seven-step NLP pipeline, then lets you cut text into tokens, clean a messy message step by step, compare stemming with lemmatization, fill a Bag of Words and watch sentences turn into vectors, test a spam filter and take a quiz. Cobalt blue, white and pink with paper word strips.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10131f);--ink:light-dark(#11152b,#eef0fb);--soft:light-dark(#555b78,#aab0cc);--line:light-dark(#d5d8e6,#353b57);
+--blue:light-dark(#2340d9,#1c2f96);--link:light-dark(#2340d9,#9fb0ff);--pink:light-dark(#ffc9e0,#4d2140);--strip:light-dark(#fff,#f4f2ea);--yel:#ffe45c;--red:light-dark(#c8203f,#ff8fa3);--redbg:light-dark(#ffe0e5,#54202c);--ok:light-dark(#dff3ff,#173a52);--panel:light-dark(#f3f4fa,#1a1f31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px;scroll-behavior:smooth}
+html[data-l=en] .bn,html[data-l=bn] .en{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo Da 2","Hind Siliguri",sans-serif;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(29px,3.6vw,42px)}h3{font-size:22px}
+p{margin:.5em 0;max-width:66ch}small{font-size:14px}a{color:var(--link)}
+.band{padding:clamp(36px,5vw,68px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.blue{background:var(--blue);color:#fff}.pink{background:var(--pink)}.panelbg{background:var(--panel)}
+.blue a{color:#fff}
+header{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:6px max(5vw,16px)}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}nav a{flex:none;color:var(--ink);text-decoration:none;padding:9px 10px;font-weight:500;font-size:15px;border-radius:8px}nav a:hover{background:var(--panel)}
+button{font:600 16px/1.2 "Hind Siliguri",system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:currentColor}:focus-visible{outline:3px solid #ff5fa2;outline-offset:2px}
+button.on,button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.go{background:var(--yel);color:#11152b;border-color:var(--yel)}
+.seg{display:flex;flex:none;border:1.5px solid var(--ink);border-radius:11px;overflow:hidden}.seg button{border:0;border-radius:0;padding:6px 14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,textarea{font:500 17px/1.5 "Hind Siliguri",system-ui,sans-serif;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+label{font-weight:600;display:block;margin:0 0 4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,52px)}
+.part{font-weight:600;margin:0 0 6px}
+/* paper words */
+.chip{display:inline-block;background:var(--strip);color:#11152b;padding:8px 14px;font-weight:600;font-size:clamp(17px,2.2vw,22px);line-height:1.3;border-radius:5px;box-shadow:0 3px 0 rgb(0 0 0/.22);overflow-wrap:anywhere;white-space:pre-wrap}
+.chip small{display:block;font-size:14px;font-weight:500;color:#2340d9}
+/* pipeline */
+#stage{min-height:270px;display:grid;place-items:center;align-content:center;gap:16px;text-align:center;padding:26px 8px}
+#stage .row{justify-content:center}#stage .chip{font-size:clamp(20px,3.6vw,38px);padding:12px 20px}#stage .chip small{font-size:15px}
+.rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:relative;margin-top:18px}
+.rail::before,.rail::after{content:"";position:absolute;top:21px;left:7.14%;height:4px;background:rgb(255 255 255/.35);width:85.7%}
+.rail::after{background:var(--yel);width:calc(85.7%*var(--p,0));transition:width .6s}
+.rail button{background:none;border:0;color:#fff;padding:0;display:grid;justify-items:center;gap:6px;z-index:1;align-content:start;font-size:15px;min-height:74px}
+.rail i{font-style:normal;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--blue);border:3px solid #fff;font-size:17px;transition:.3s}
+.rail .done i{border-color:var(--yel)}.rail .now i{background:var(--yel);color:#11152b;border-color:var(--yel);transform:scale(1.13)}
+#say{min-height:86px;max-width:74ch;font-size:18px;margin:10px 0 14px}
+.blue button:not(.go):not(.rail button){background:transparent;color:#fff;border-color:rgb(255 255 255/.6)}
+.bar{display:grid;grid-template-columns:104px minmax(0,1fr) 52px;gap:10px;align-items:center;text-align:start;font-weight:600}
+.bar div{height:20px;border-radius:4px;background:rgb(128 135 170/.28);overflow:hidden}.bar div b{display:block;height:100%;background:var(--c,var(--yel));width:var(--w);animation:grow .8s both;transition:width .4s}
+.net line{stroke:#fff;stroke-width:1.6;opacity:.75;stroke-dasharray:5 6;animation:flow 1s linear infinite}
+.dots{display:grid;grid-template-columns:repeat(20,11px);gap:5px;justify-content:center}.dots i{height:11px;border-radius:50%;background:#fff;animation:pop .3s both}.dots .x{background:#ff8db9;border-radius:0}
+@keyframes grow{from{width:0}}@keyframes flow{to{stroke-dashoffset:-11}}@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.8)}}
+.pop{animation:pop .45s both;animation-delay:calc(var(--i,0)*90ms)}
+/* tree */
+.tree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px;text-align:center}
+.tree .top{grid-column:1/-1;justify-self:center;background:var(--ink);color:var(--bg);padding:10px 22px;border-radius:10px;font-weight:700}
+.tree .col{display:grid;justify-items:center;align-content:start}.tree .col::before,.tree .mid::after{content:"";display:block;width:4px;height:26px;background:var(--line);margin:auto;transition:.3s}
+.tree .mid{display:block;width:100%}.tree .mid button{width:100%;padding-inline:4px}
+.tree .out{padding:9px 6px;border-radius:10px;font-weight:700;width:100%;border:1.5px dashed var(--line);color:var(--soft)}
+.tree .sel::before,.tree .sel .mid::after{background:var(--blue)}.tree .sel .out{background:var(--yel);color:#11152b;border:1.5px solid var(--yel);animation:pop .4s}
+dl{margin:0}dl div{display:grid;grid-template-columns:minmax(120px,11em) minmax(0,1fr);gap:4px 18px;padding:11px 0;border-top:1.5px solid rgb(17 21 43/.2)}.night dl div{border-color:var(--line)}dt{font-weight:700}dd{margin:0}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}th:first-child,td:first-child{text-align:start}
+.scroll{overflow-x:auto}
+.note{font-weight:600;border-radius:10px;padding:12px 16px;background:var(--ok);max-width:none}.note.bad{background:var(--redbg)}
+#map{width:100%;height:340px;display:block;background:var(--panel);border-radius:12px}#map g{cursor:pointer;transition:transform .8s}#map text{font:600 17px "Hind Siliguri",sans-serif;fill:var(--ink)}#map line{stroke:var(--link);stroke-width:2.5}
+/* tokenizer */
+.cut{position:relative;background:var(--blue);border-radius:14px;padding:44px 18px 26px;min-height:140px;margin-top:16px}
+.cut .words{display:flex;flex-wrap:wrap;row-gap:12px}
+.cut .chip{font-size:clamp(19px,2.8vw,30px);margin-right:10px;transition:margin .45s,border-radius .45s}.joined .chip{margin-right:0;border-radius:0}
+.sc{position:absolute;top:8px;left:18px;width:34px}.run .sc{animation:sn 1s ease-in-out}@keyframes sn{from{left:18px}to{left:calc(100% - 54px)}}
+/* lab */
+#strip{background:var(--strip);color:#11152b;border-radius:8px;padding:18px;font-size:clamp(18px,2.3vw,23px);font-weight:500;min-height:112px;box-shadow:0 4px 0 rgb(0 0 0/.16);overflow-wrap:anywhere;white-space:pre-wrap}
+#strip del{background:#ffd0d8;color:#b0152f;animation:pop .4s}#strip ins{background:var(--yel);text-decoration:none;animation:pop .4s}
+#steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin-top:22px}
+.st{padding:13px 10px;border-top:1.5px solid var(--line);display:grid;gap:6px;align-content:start}.st.now{background:var(--ok)}
+.st h3{font-size:19px}.st p{margin:0;font-size:16px}.st .row button{font-size:15px;padding:6px 12px}
+.st .nm{all:unset;cursor:pointer;font:inherit;font-weight:700;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}.st .nm:focus-visible{outline:3px solid #ff5fa2}
+.verdict{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-top:16px;padding:14px 18px;border-radius:10px;background:var(--bg);font-weight:600}.verdict b{font:700 28px "Baloo Da 2";display:block}
+/* bag */
+.blue button[aria-pressed=true]:not(.go):not(.rail button){background:var(--yel);color:#11152b;border-color:var(--yel)}
+.bagrow{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px clamp(20px,4vw,52px);align-items:end;margin-top:20px}
+#bdocs{display:grid;gap:14px}#bdocs .chip{font-size:clamp(17px,2vw,21px);padding:6px 12px;transition:opacity .3s}#bdocs .used{opacity:.42}#bdocs .hit,#bagin .hit{background:var(--yel);opacity:1}
+#bdocs b{display:block;margin-bottom:5px}
+.bag{position:relative;margin-top:64px;background:#ffb3d3;border-radius:8px 8px 34px 34px;min-height:200px;padding:30px 20px 24px;box-shadow:inset 0 -14px 0 #f58fbd,inset 0 9px 0 #ffd3e6}
+.bag::before{content:"";position:absolute;left:50%;top:-58px;width:132px;height:62px;margin-left:-66px;border:11px solid #f58fbd;border-bottom:0;border-radius:66px 66px 0 0}
+#bagin{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#bagin .chip{font-size:clamp(17px,2vw,21px);padding:6px 12px}
+.drop{animation:drop .55s cubic-bezier(.3,1.3,.6,1) both}@keyframes drop{from{opacity:0;transform:translateY(-110px) rotate(-14deg)}}
+#btab{margin-top:26px}#btab td,#btab th{border-color:rgb(255 255 255/.3);font-size:18px;min-width:52px}#btab td i{font-style:normal;display:inline-grid;place-items:center;min-width:40px;height:40px;border-radius:8px;font-weight:700;background:rgb(0 0 0/.22)}#btab .one{background:var(--yel);color:#11152b}#btab .cur{outline:3px solid #ffb3d3;outline-offset:2px}
+#bsay{min-height:60px;font-size:18px;max-width:none;margin:14px 0}
+.cells{display:grid;grid-template-columns:repeat(40,minmax(0,1fr));gap:3px;margin:14px 0}.cells i{aspect-ratio:1;border-radius:2px;background:rgb(128 135 170/.3)}.cells .one{background:#ff3d8b}
+input[type=range]{padding:0;height:44px;accent-color:var(--blue);border:0;background:none}
+pre{overflow-x:auto;background:var(--ink);color:var(--bg);padding:16px 18px;border-radius:10px;font:15px/1.6 Consolas,monospace;margin:10px 0}
+/* stem */
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}.vs>div{background:var(--bg);border-radius:14px;padding:20px}
+.big{font:700 clamp(30px,5vw,50px)/1.3 "Baloo Da 2";min-height:1.4em;overflow-wrap:anywhere}.big .fall{display:inline-block;color:var(--red);animation:fall 1.3s .5s both}.big .in2{display:inline-block;animation:pop .6s .7s both}
+@keyframes fall{to{transform:translateY(34px) rotate(22deg);opacity:.0}}
+.mail{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.mail button{min-width:104px;padding:6px 8px;font-size:15px}.mail .w{outline:2.5px solid var(--red)}.mail span{font-size:15px}
+.cm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cm div{padding:12px;border-radius:10px;background:var(--ok)}.cm .bad{background:var(--redbg)}.cm b{font:700 32px/1 "Baloo Da 2";display:block}
+.q{padding:18px 0;border-top:1.5px solid var(--line)}.q .row button{text-align:start}.q .right{background:#bfe8ff;color:#11152b;border-color:#2340d9}.q .wrong{background:#ffd0d8;color:#8f1026;border-color:#c8203f}
+@media(max-width:820px){.two,#steps,.bagrow{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.rail span{display:none}.rail button{min-height:50px}.tree{gap:0 6px}.tree .out{font-size:15px}nav{display:none}header{justify-content:space-between}.brand{display:block!important}}
+@media(max-width:560px){.vs{grid-template-columns:minmax(0,1fr)}.mail{grid-template-columns:minmax(0,1fr) auto}.mail>:first-child{grid-column:1/-1}dl div{grid-template-columns:minmax(0,1fr)}.dots{grid-template-columns:repeat(20,9px);gap:4px}.dots i{height:9px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.big .fall{opacity:.45;text-decoration:line-through}}
+</style></head><body>
+
+<header>
+<b class="brand" style="display:none">NLP</b>
+<nav aria-label="Sections">
+<a href="#pipeline">Pipeline</a><a href="#what"><span class="bn">NLP কী</span><span class="en">What is NLP</span></a><a href="#features">Features</a><a href="#evaluation">Evaluation</a><a href="#tokens">Tokenization</a><a href="#cleaning">Preprocessing</a><a href="#stemming">Stemming</a><a href="#bag-of-words">Bag of Words</a><a href="#quiz">Quiz</a></nav>
+<div class="seg" role="group" aria-label="Language / ভাষা"><button id="lbn" lang="bn">বাংলা</button><button id="len" lang="en">English</button></div>
+</header>
+
+<section class="band blue" id="pipeline"><div class="in">
+<h1><span class="bn">কম্পিউটার কীভাবে একটা বাক্য বোঝে</span><span class="en">How a computer understands a sentence</span></h1>
+<p><span class="bn">একজন customer একটা review লিখেছে। সাতটা ধাপ পার হয়ে সেটা কীভাবে একটা সিদ্ধান্তে পরিণত হয়, দেখো।</span><span class="en">A customer writes one review. Watch it pass through seven steps and turn into a decision.</span></p>
+<div id="stage" aria-live="polite"></div>
+<div class="rail" id="rail"></div>
+<div id="say"></div>
+<div class="row"><button class="go" id="play"></button><button id="prev"><span class="bn">আগের ধাপ</span><span class="en">Previous</span></button><button id="next"><span class="bn">পরের ধাপ</span><span class="en">Next</span></button><small><span class="bn">সংখ্যাগুলো বোঝানোর জন্য বানানো।</span><span class="en">The numbers are made up for illustration.</span></small></div>
+</div></section>
+
+<section class="band" id="what"><div class="in two">
+<div>
+<h2><span class="bn">NLP মানে মানুষের ভাষা নিয়ে AI-এর কাজ</span><span class="en">NLP is AI working with human language</span></h2>
+<p><span class="bn">AI একটা বড় ছাতা। তার নিচে data-র ধরন বদলালে কাজের ক্ষেত্রও বদলায়। নিচে একটা data বেছে দেখো।</span><span class="en">AI is a big umbrella. Under it, the field changes with the kind of data. Pick a kind of data below.</span></p>
+<div class="tree" id="tree"></div>
+</div>
+<div class="night">
+<p><span class="bn"><b>Natural Language Processing (NLP)</b> হলো AI-এর সেই শাখা, যা কম্পিউটারকে মানুষের ভাষা বুঝতে, process করতে আর নিজে লিখতে সাহায্য করে।</span><span class="en"><b>Natural Language Processing (NLP)</b> is the field of AI that helps computers understand, process and generate human language.</span></p>
+<dl>
+<div><dt><span class="bn">বোঝা (Understand)</span><span class="en">Understand</span></dt><dd><span class="bn">“কাল ঢাকায় বৃষ্টি হবে?” লেখাটা যে আবহাওয়া নিয়ে প্রশ্ন, সেটা ধরা</span><span class="en">Knowing that “Will it rain in Dhaka tomorrow?” is a question about weather</span></dd></div>
+<div><dt><span class="bn">কাজ করা (Process)</span><span class="en">Process</span></dt><dd><span class="bn">জায়গা = ঢাকা, সময় = কাল, এই দরকারি তথ্য আলাদা করা</span><span class="en">Pulling out what matters: place = Dhaka, time = tomorrow</span></dd></div>
+<div><dt><span class="bn">তৈরি করা (Generate)</span><span class="en">Generate</span></dt><dd><span class="bn">“হ্যাঁ, বিকেলে বৃষ্টি হতে পারে” লিখে উত্তর দেওয়া</span><span class="en">Writing the reply: “Yes, it may rain in the afternoon”</span></dd></div>
+</dl></div>
+</div></section>
+
+<section class="band pink"><div class="in">
+<h2><span class="bn">তুমি প্রতিদিনই NLP ব্যবহার করছ</span><span class="en">You already use NLP every day</span></h2>
+<dl id="uses" class="two" style="gap:0 clamp(20px,4vw,52px);margin-top:20px"></dl>
+</div></section>
+
+<section class="band" id="features"><div class="in">
+<h2><span class="bn">শব্দকে সংখ্যা বানাতে হয়, কিন্তু অর্থ হারানো যাবে না</span><span class="en">Words must become numbers without losing meaning</span></h2>
+<p><span class="bn">Model শুধু সংখ্যা বোঝে। তাই token-কে সংখ্যায় বদলাতে হয়, একে বলে feature representation। পুরোনো আর আধুনিক, দুটো উপায় দেখো।</span><span class="en">A model only understands numbers, so tokens are turned into numbers. This is feature representation. Compare the older way with the modern way.</span></p>
+<div class="two" style="margin-top:22px">
+<div><h3>Bag of Words (BoW)</h3>
+<p><span class="bn">কোন শব্দ কতবার আছে, শুধু সেটা গোনে। বাক্য দুটো বদলেও দেখতে পারো।</span><span class="en">It only counts how many times each word appears. Try editing the two sentences.</span></p>
+<label for="s1"><span class="bn">বাক্য ১</span><span class="en">Sentence 1</span></label><input id="s1" value="dog bites man">
+<label for="s2" style="margin-top:8px"><span class="bn">বাক্য ২</span><span class="en">Sentence 2</span></label><input id="s2" value="man bites dog">
+<div class="scroll" id="bow" style="margin:12px 0"></div><p class="note" id="bown"></p></div>
+<div><h3>Embeddings</h3>
+<p><span class="bn">প্রতিটা শব্দ একটা জায়গা পায়। অর্থ কাছাকাছি হলে জায়গাও কাছাকাছি। একটা শব্দে চাপ দাও।</span><span class="en">Each word gets a position. Words with similar meaning sit close together. Tap a word.</span></p>
+<svg id="map" role="group" aria-label="Word map"></svg>
+<div class="row" style="margin:12px 0" id="ctx"></div><p class="note" id="mapn"></p></div>
+</div></div></section>
+
+<section class="band panelbg" id="evaluation"><div class="in">
+<h2><span class="bn">Model যা বলে, চোখ বুজে বিশ্বাস কোরো না</span><span class="en">Don't trust a model blindly</span></h2>
+<p><span class="bn">Feature পেয়ে model শেখে (Logistic Regression, BERT, LLaMA, GPT), তারপর prediction দেয়। সেটা কতটা ঠিক, evaluation দিয়ে মাপতে হয়। এখানে ১০টা email, ২টা spam। Model-এর উত্তরে চাপ দিয়ে বদলাও, সব হিসাব সাথে সাথে বদলাবে।</span><span class="en">The model learns from features (Logistic Regression, BERT, LLaMA, GPT) and makes predictions. Evaluation measures how right it is. Here are 10 emails, 2 of them spam. Tap a model answer to change it and every score updates.</span></p>
+<div class="row"><button id="lazy"><span class="bn">অলস model: সব “ঠিক আছে”</span><span class="en">Lazy model: everything “OK”</span></button><button id="perfect"><span class="bn">নিখুঁত model</span><span class="en">Perfect model</span></button><button id="mreset"><span class="bn">শুরুর অবস্থা</span><span class="en">Reset</span></button></div>
+<div class="two" style="margin-top:14px"><div id="mails"></div><div><div class="cm" id="cm"></div><div id="met" style="display:grid;gap:8px;margin:18px 0"></div><p class="note" id="metn"></p></div></div>
+<h3 style="margin-top:30px"><span class="bn">Training আর test-এ ফল আলাদা হলে</span><span class="en">When training and test results differ</span></h3>
+<div id="fit" class="two" style="gap:18px 52px;margin-top:12px"></div>
+</div></section>
+
+<section class="band blue" id="tokens"><div class="in">
+<h2><span class="bn">Tokenization: লেখা কেটে ছোট টুকরো করা</span><span class="en">Tokenization: cutting text into small pieces</span></h2>
+<p><span class="bn">Model একবারে লম্বা বাক্য নেয় না। তাই লেখা ছোট ছোট টুকরোতে ভাগ করা হয়, প্রতিটা টুকরো একটা <b>token</b>। চারভাবে কাটা যায়।</span><span class="en">A model does not take a long passage in one go. The text is split into small pieces, and each piece is a <b>token</b>. There are four ways to cut.</span></p>
+<label for="tin"><span class="bn">তোমার লেখা (বাংলা বা English)</span><span class="en">Your text (Bangla or English)</span></label><input id="tin" maxlength="160">
+<div class="row" style="margin:12px 0" id="tpre"></div>
+<div class="row" id="tmode"></div>
+<div class="cut" id="cut" style="background:rgb(0 0 0/.22)"><svg class="sc" viewBox="0 0 34 24" aria-hidden="true"><g fill="none" stroke="#ffe45c" stroke-width="3" stroke-linecap="round"><circle cx="7" cy="6" r="4"/><circle cx="7" cy="18" r="4"/><path d="M11 8 31 20M11 16 31 4"/></g></svg><div class="words" id="words"></div></div>
+<p id="tsay" style="font-size:18px;max-width:74ch"></p>
+</div></section>
+
+<section class="band panelbg" id="cleaning"><div class="in">
+<h2><span class="bn">Preprocessing: ময়লা লেখা পরিষ্কার করো</span><span class="en">Preprocessing: clean a messy message</span></h2>
+<p><span class="bn">ময়লা data দিলে ফলও খারাপ আসে। তবে সব কিছু <b>মুছে ফেলা</b> নয়, কাজ বুঝে <b>সামলানো (handle)</b> শেখাই আসল। ১৩টা ধাপ চালাও, আর যেকোনো ধাপের নিয়ম বদলে দেখো।</span><span class="en">Dirty data gives bad output. But the goal is not to <b>remove</b> everything. It is to <b>handle</b> each thing to suit the task. Play the 13 steps, and change the rule of any step.</span></p>
+<label for="lin"><span class="bn">বার্তা</span><span class="en">Message</span></label><textarea id="lin" rows="3" maxlength="300"></textarea>
+<div class="row" style="margin:10px 0 18px" id="lpre"></div>
+<p style="margin:0 0 6px;font-weight:600" id="lname" aria-live="polite"></p>
+<div id="strip"></div>
+<div class="verdict"><div id="verd" aria-live="polite"></div><div class="row"><button class="go" id="lplay"></button><button id="notbtn"></button></div></div>
+<p class="note" id="lnote"></p>
+<div id="steps"></div>
+</div></section>
+
+<section class="band pink" id="stemming"><div class="in">
+<h2><span class="bn">Stemming কাটে, lemmatization অভিধান দেখে</span><span class="en">Stemming cuts, lemmatization uses the dictionary</span></h2>
+<p><span class="bn">play, playing, played একই শব্দের নানা রূপ। দুটো পদ্ধতিই এগুলোকে এক রূপে আনে, কিন্তু আলাদাভাবে। একটা শব্দ বেছে নাও।</span><span class="en">play, playing and played are forms of one word. Both methods bring them to one form, in different ways. Pick a word.</span></p>
+<div class="row" id="wlist"></div>
+<div class="vs"><div><h3>Stemming</h3><div class="big" id="stem"></div><p id="stemn"></p></div><div><h3>Lemmatization</h3><div class="big" id="lem"></div><p id="lemn"></p></div></div>
+</div></section>
+
+<section class="band blue" id="bag-of-words"><div class="in">
+<h2><span class="bn">Bag of Words: গোনো আর ব্যাগে ভরো</span><span class="en">Bag of Words: count and drop in the bag</span></h2>
+<p><span class="bn">লেখাকে সংখ্যায় বদলানোর পুরোনো কিন্তু কাজের একটা উপায়। কোন শব্দ আছে আর কতবার আছে, শুধু সেটা দেখে। কোনটা আগে বা পরে, তা দেখে না। প্রতিটা বাক্যকে এখানে <b>document</b> (D1, D2) বলে।</span><span class="en">An older but useful way to turn text into numbers. It only looks at which words are present and how many times, never at which came first. Each sentence is called a <b>document</b> (D1, D2).</span></p>
+<label for="bin"><span class="bn">তোমার document (প্রতি লাইনে একটা, সর্বোচ্চ ৪টা)</span><span class="en">Your documents (one per line, up to 4)</span></label><textarea id="bin" rows="3" maxlength="300"></textarea>
+<div class="row" style="margin-top:12px" id="bpre"></div>
+<div class="bagrow"><div id="bdocs"></div><div class="bag"><div id="bagin"></div></div></div>
+<div class="scroll" id="btab"></div>
+<p id="bsay" aria-live="polite"></p>
+<div class="row"><button class="go" id="bplay"></button><button id="bstep"><span class="bn">এক ধাপ</span><span class="en">One step</span></button><button id="bend"><span class="bn">শেষ ফল</span><span class="en">Final result</span></button>
+<button id="bcnt"><span class="bn">কতবার আছে গোনো</span><span class="en">Count how many</span></button><button id="bbin"><span class="bn">শুধু আছে কি নেই (1/0)</span><span class="en">Only present or not (1/0)</span></button></div>
+</div></section>
+
+<section class="band panelbg"><div class="in">
+<h2><span class="bn">Bag of Words কোথায় ভালো, কোথায় আটকায়</span><span class="en">Where Bag of Words works and where it fails</span></h2>
+<p><span class="bn"><b>ভালো দিক:</b> বানানো সহজ, চলে দ্রুত। Spam ধরার মতো কাজে ভালো চলে, কারণ spam email-এ free, win, prize, click এই শব্দগুলো বেশি থাকে।</span><span class="en"><b>Strengths:</b> easy to build and fast to run. It does well on tasks like spam detection, because spam emails are full of words such as free, win, prize and click.</span></p>
+<div class="two" style="margin-top:26px">
+<div><h3><span class="bn">বেশিরভাগ ঘর শূন্য (sparse vector)</span><span class="en">Most cells are zero (sparse vector)</span></h3>
+<p><span class="bn">ধরো একটা review-তে ২০টা আলাদা শব্দ আছে। Vocabulary বড় হলে কী হয়, টেনে দেখো।</span><span class="en">Say one review has 20 different words. Drag to see what happens as the vocabulary grows.</span></p>
+<label for="voc" id="vocl"></label><input type="range" id="voc" min="0" max="5" step="1" value="2">
+<div class="cells" id="cells" aria-hidden="true"></div><p class="note" id="vocn"></p></div>
+<div><h3><span class="bn">সাধারণ শব্দই বেশি গুরুত্ব পায়</span><span class="en">Common words get the most weight</span></h3>
+<p>“The food is good and the place is clean but the price is high and the service is bad”</p>
+<div id="freq" style="display:grid;gap:8px;margin:14px 0"></div>
+<p class="note bad"><span class="bn">the আর is চারবার করে, অথচ আসল মতামত good আর bad মাত্র একবার। এই সমস্যা কমায় <b>TF-IDF</b>, সিরিজের পরের বিষয়।</span><span class="en">the and is appear four times each, while the real opinions, good and bad, appear once. <b>TF-IDF</b>, the next topic in the series, reduces this problem.</span></p></div>
+</div>
+<dl class="two night" style="gap:0 clamp(20px,4vw,52px);margin-top:26px">
+<div><dt><span class="bn">ক্রম হারায়</span><span class="en">Order is lost</span></dt><dd><span class="bn">“dog bites man” আর “man bites dog” একই vector। উপরের <a href="#features">Features</a> অংশে নিজে চালিয়ে দেখো।</span><span class="en">“dog bites man” and “man bites dog” give the same vector. Try it in the <a href="#features">Features</a> section above.</span></dd></div>
+<div><dt><span class="bn">অর্থ বোঝে না</span><span class="en">No sense of meaning</span></dt><dd><span class="bn">love আর adore প্রায় একই অর্থ, কিন্তু এর কাছে দুটো সম্পূর্ণ আলাদা ঘর।</span><span class="en">love and adore mean nearly the same, but here they are two unrelated columns.</span></dd></div>
+</dl>
+<h3 style="margin-top:34px"><span class="bn">Python-এ একই কাজ: CountVectorizer</span><span class="en">The same thing in Python: CountVectorizer</span></h3>
+<pre id="code">from sklearn.feature_extraction.text import CountVectorizer
+
+docs = ["I love this movie", "I hate this movie"]
+cv = CountVectorizer(token_pattern=r"(?u)\b\w+\b")
+X = cv.fit_transform(docs)
+
+print(cv.get_feature_names_out())  # ['hate' 'i' 'love' 'movie' 'this']
+print(X.toarray())                 # [[0 1 1 1 1]
+                                   #  [1 1 0 1 1]]</pre>
+<div class="row"><button id="copy"><span class="bn">Code copy করো</span><span class="en">Copy code</span></button><span id="copied" role="status"></span></div>
+<p><span class="bn">খেয়াল করো: scikit-learn vocabulary-কে বর্ণানুক্রমে সাজায়। token_pattern না দিলে “I”-এর মতো এক অক্ষরের শব্দ বাদ পড়ে। আর fit করার পর নতুন শব্দ এলে সেটা গোনে না, আবার fit করতে হয়।</span><span class="en">Note that scikit-learn sorts the vocabulary alphabetically. Without token_pattern it drops one-letter words such as “I”. And once fitted, it ignores new words until you fit again.</span></p>
+</div></section>
+
+<section class="band" id="quiz"><div class="in">
+<h2><span class="bn">এবার নিজেকে যাচাই করো</span><span class="en">Now test yourself</span></h2>
+<p id="score" style="font-weight:700;font-size:20px" aria-live="polite"></p>
+<div id="qs"></div><button id="qreset"><span class="bn">আবার শুরু করো</span><span class="en">Start again</span></button>
+</div></section>
+
+<footer class="band blue"><div class="in">
+<p><span class="bn">Gate Smashers-এর তিনটা ভিডিও থেকে, এই ক্রমে দেখো:</span><span class="en">Based on three Gate Smashers videos. Watch them in this order:</span></p>
+<p><a href="https://www.youtube.com/watch?v=bv_125HYR_A">Introduction to NLP</a><br><a href="https://www.youtube.com/watch?v=IVXkiL18UYU">Tokenization in NLP with Example</a><br><a href="https://www.youtube.com/watch?v=TqjhvjlSMAE">Bag of Words (BOW) in NLP</a></p>
+<p><small><span class="bn">Subword ভাগ, বানান ঠিক করা আর মতামত যাচাই এখানে ছোট নিয়ম দিয়ে করা সহজ নমুনা। আসল system এগুলো অনেক data থেকে শেখে।</span><span class="en">The subword split, spelling fix and opinion check here are simplified demos built on small rules. Real systems learn these from large amounts of data.</span></small></p>
+</div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i),R=document.documentElement;
+const T=(b,e)=>`<span class="bn" lang="bn">${b}</span><span class="en" lang="en">${e}</span>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* language */
+const setL=l=>{R.dataset.l=l;R.lang=l;$('lbn').setAttribute('aria-pressed',l=='bn');$('len').setAttribute('aria-pressed',l=='en');try{localStorage.nlpLang=l}catch(e){}};
+let L0='bn';try{L0=localStorage.nlpLang||'bn'}catch(e){}
+setL(L0);$('lbn').onclick=()=>setL('bn');$('len').onclick=()=>setL('en');
+
+/* pipeline */
+const chips=(a,f=()=>'')=>`<div class="row">${a.map((w,i)=>`<span class="chip pop" style="--i:${i}">${esc(w)}${f(i)}</span>`).join('')}</div>`;
+const W=['battery','is','not','good','😭'],V=['0.8, 0.1','0.0, 0.2','-0.9, 0.3','0.7, 0.9','-0.8, -0.6'];
+const bar=(n,v,c='')=>`<div class="bar"><span>${n}</span><div><b style="--w:${v}%;${c?`--c:${c}`:''}"></b></div><span>${v}%</span></div>`;
+const net=`<svg class="net" viewBox="0 0 420 170" width="min(420px,100%)" aria-hidden="true">${[25,55,85,115,145].map(y=>[40,85,130].map(z=>`<line x1="50" y1="${y}" x2="210" y2="${z}"/>`).join('')).join('')}${[40,85,130].map(z=>`<line x1="210" y1="${z}" x2="365" y2="85"/>`).join('')}${[25,55,85,115,145].map(y=>`<circle cx="50" cy="${y}" r="10" fill="#fff"/>`).join('')}${[40,85,130].map(z=>`<circle cx="210" cy="${z}" r="17" fill="#ffb3d3"/>`).join('')}<circle cx="365" cy="85" r="24" fill="#ffe45c"/></svg>`;
+const P=[
+['Raw text',()=>`<span class="chip pop">&lt;p&gt;Battery is NOT good!!! 😭&lt;/p&gt;</span>`,'<b>Raw text.</b> যেমন লেখা হয়েছে ঠিক তেমন। বড়-ছোট হাতের অক্ষর, HTML tag, emoji, বাড়তি চিহ্ন সব মিশে আছে। Amazon-এ এমন লাখ লাখ review আসে।','<b>Raw text.</b> Exactly as it was written. Capitals, HTML tags, emoji and extra marks are all mixed in. A shop like Amazon gets millions of reviews like this.'],
+['Preprocessing',()=>`<span class="chip pop">battery is not good 😭</span>`,'<b>Preprocessing.</b> বাজার থেকে সবজি এনে আগে ধোয়ার মতো। Tag আর “!!!” গেল, অক্ষর ছোট হাতের হলো। Emoji আর “not” রইল, কারণ এগুলোতেই মতামত আছে।','<b>Preprocessing.</b> Like washing vegetables from the market first. The tag and “!!!” are gone and letters are lowercase. The emoji and “not” stay, because they carry the opinion.'],
+['Tokenization',()=>chips(W),'<b>Tokenization.</b> পরিষ্কার বাক্যটা কেটে ছোট টুকরো, মানে token করা হলো। এখানে ৫টা token।','<b>Tokenization.</b> The clean sentence is cut into small pieces called tokens. There are 5 tokens here.'],
+['Features',()=>chips(W,i=>`<small>[${V[i]}]</small>`),'<b>Feature representation.</b> Model ভাষা বোঝে না, সংখ্যা বোঝে। তাই প্রতিটা token কয়েকটা সংখ্যায় বদলে গেল।','<b>Feature representation.</b> The model does not read language, it reads numbers. So each token becomes a small list of numbers.'],
+['Model',()=>net,'<b>Model.</b> সংখ্যাগুলো model-এর ভেতর দিয়ে যায়। Logistic Regression-এর মতো machine learning model হতে পারে, আবার BERT, LLaMA বা GPT-র মতো deep learning model-ও হতে পারে।','<b>Model.</b> The numbers flow through a model. It can be a machine learning model such as Logistic Regression, or a deep learning model such as BERT, LLaMA or GPT.'],
+['Prediction',()=>`<div style="width:min(460px,90vw);display:grid;gap:12px">${bar('Negative',92)}${bar('Neutral',5,'#fff')}${bar('Positive',3,'#ffb3d3')}</div>`,'<b>Prediction.</b> Model বলছে এটা ৯২% negative। হাজার review-এর ফল জুড়লে বোঝা যায় মানুষ পণ্যটা নিয়ে কী ভাবছে।','<b>Prediction.</b> The model says this is 92% negative. Put thousands of results together and you know what people think of the product.'],
+['Evaluation',()=>`<div class="dots">${Array.from({length:100},(_,i)=>`<i class="${[7,16,23,38,41,55,62,70,77,84,91,96].includes(i)?'x':''}" style="animation-delay:${i*9}ms"></i>`).join('')}</div><b>${T('১০০টা review-এর মধ্যে ৮৮টা ঠিক, ১২টা ভুল (গোলাপি)','88 of 100 reviews right, 12 wrong (pink)')}</b>`,'<b>Evaluation.</b> শেষে যাচাই: accuracy, precision, recall, F1 score। ফল খারাপ হলে আগের ধাপে ফিরে গিয়ে ঠিক করতে হয়।','<b>Evaluation.</b> Finally we check it: accuracy, precision, recall, F1 score. If the result is poor, we go back and fix an earlier step.']];
+let k=0,tm=0;
+$('rail').innerHTML=P.map((p,i)=>`<button data-i="${i}" aria-label="${p[0]}"><i>${i+1}</i><span>${p[0]}</span></button>`).join('');
+const show=i=>{k=i;$('stage').innerHTML=P[i][1]();$('say').innerHTML=T(P[i][2],P[i][3]);$('rail').style.setProperty('--p',i/6);[...$('rail').children].forEach((b,j)=>{b.className=j==i?'now':j<i?'done':'';b.setAttribute('aria-current',j==i?'step':'false')});$('prev').disabled=!i;$('next').disabled=i==6};
+const lab=()=>$('play').innerHTML=tm?T('থামাও','Pause'):k==6?T('আবার চালাও','Play again'):T('চালাও','Play');
+const stop=()=>{clearInterval(tm);tm=0;lab()};
+const start=()=>{if(k==6)show(0);tm=setInterval(()=>{show(k+1);if(k==6)stop()},4200);lab()};
+$('play').onclick=()=>tm?stop():start();
+$('rail').onclick=e=>{const b=e.target.closest('button');if(b){show(+b.dataset.i);stop()}};
+$('prev').onclick=()=>{show(Math.max(0,k-1));stop()};$('next').onclick=()=>{show(Math.min(6,k+1));stop()};
+show(0);still?lab():start();
+
+/* AI tree */
+const K=[['Text','লেখা','Text','NLP'],['Image','ছবি','Image','Computer Vision'],['Video','ভিডিও','Video','Computer Vision']];
+const tree=s=>{$('tree').innerHTML=`<div class="top">Artificial Intelligence</div>`+K.map((x,i)=>`<div class="col ${i==s?'sel':''}"><div class="mid"><button data-i="${i}" aria-pressed="${i==s}">${T(x[1],x[2])}</button></div><div class="out">${x[3]}</div></div>`).join('')};
+tree(0);$('tree').onclick=e=>{const b=e.target.closest('button');if(b){tree(+b.dataset.i);$('tree').querySelector(`[data-i="${b.dataset.i}"]`).focus()}};
+
+$('uses').innerHTML=[
+['Google Search','“sosta phone” লিখলেও কম দামের ফোন খুঁজে দেয়','Finds low-priced phones even if you type “sosta phone”'],
+['Google Translate','“আমি ভাত খাই” → “I eat rice”','“আমি ভাত খাই” → “I eat rice”'],
+['ChatGPT','প্রশ্ন বুঝে নতুন উত্তর লেখে','Understands the question and writes a new answer'],
+['Spam detection','“আপনি লটারি জিতেছেন!!!” → spam','“You won a lottery!!!” → spam'],
+['Sentiment analysis','হোটেলের review → ভালো, খারাপ, না মাঝামাঝি','Hotel reviews → positive, negative or neutral'],
+['Voice assistant','মুখের কথা → লেখা → কাজ: “৬টায় alarm দাও”','Speech → text → action: “Set an alarm for 6”'],
+['Chatbot','“আমার order কোথায়?” → delivery-র খবর','“Where is my order?” → delivery status'],
+['Recommendation','বর্ণনা আর review পড়ে মিল আছে এমন জিনিস দেখায়','Reads descriptions and reviews to suggest similar items'],
+['Email classification','Email-কে Primary, Promotions, Social-এ ভাগ করে','Sorts email into Primary, Promotions and Social']
+].map(u=>`<div><dt>${u[0]}</dt><dd>${T(u[1],u[2])}</dd></div>`).join('');
+
+/* BoW */
+const toks=s=>s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)||[];
+const bow=()=>{const a=toks($('s1').value),b=toks($('s2').value),v=[...new Set([...a,...b])].slice(0,9),c=(x,w)=>x.filter(y=>y==w).length;
+$('bow').innerHTML=`<table><tr><th></th>${v.map(w=>`<th>${esc(w)}</th>`).join('')}</tr>${[a,b].map((x,i)=>`<tr><td>${T('বাক্য '+'১২'[i],'Sentence '+(i+1))}</td>${v.map(w=>`<td>${c(x,w)}</td>`).join('')}</tr>`).join('')}</table>`;
+const same=a.length&&[...a].sort().join()==[...b].sort().join(),n=$('bown');n.className='note'+(same?' bad':'');
+n.innerHTML=!same?T('এবার সংখ্যা আলাদা। তবু শব্দের ক্রম কোথাও লেখা নেই।','Now the numbers differ. Still, word order is not stored anywhere.'):a.join()==b.join()?T('বাক্য দুটো একই, তাই সংখ্যাও একই।','The two sentences are the same, so the numbers are too.'):T('দুই বাক্যের অর্থ উল্টো, অথচ সংখ্যা হুবহু এক! ক্রম হারালে context-ও হারায়।','Opposite meanings, yet exactly the same numbers! When order is lost, context is lost.')};
+$('s1').oninput=$('s2').oninput=bow;bow();
+
+/* embedding map */
+let pick='king',cx='phone';
+const pts=()=>({king:[.14,.2],queen:[.3,.13],prince:[.17,.4],android:[.68,.2],phone:[.84,.34],mango:[.4,.82],banana:[.62,.88],apple:cx=='phone'?[.66,.44]:[.52,.68]});
+const map=$('map');
+const draw=()=>{const w=map.clientWidth||500,h=340,p=pts(),me=p[pick],d=Object.keys(p).filter(x=>x!=pick).map(x=>[x,Math.hypot((p[x][0]-me[0])*1.4,p[x][1]-me[1])]).sort((a,b)=>a[1]-b[1]),near=d.slice(0,2).map(x=>x[0]);
+const xy=q=>[30+q[0]*(w-80),18+q[1]*(h-50)];
+if(!map.children.length)map.innerHTML='<g id="lns" style="pointer-events:none"></g>'+Object.keys(p).map(x=>`<g data-w="${x}" tabindex="0" role="button" aria-label="${x}"><rect x="-22" y="-22" width="90" height="44" fill="transparent"/><circle r="9"/><text x="14" y="${x=='king'?22:6}">${x}</text></g>`).join('');
+$('lns').innerHTML=near.map(n=>{const a=xy(me),b=xy(p[n]);return`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`}).join('');
+map.querySelectorAll('[data-w]').forEach(g=>{const q=xy(p[g.dataset.w]);g.style.transform=`translate(${q[0]}px,${q[1]}px)`;g.children[1].setAttribute('fill',g.dataset.w==pick?'#ff3d8b':'var(--link)')});
+$('ctx').innerHTML=[['phone','“Apple launched a new phone”'],['fruit','“I ate an apple”']].map(c=>`<button data-c="${c[0]}" aria-pressed="${cx==c[0]}">${c[1]}</button>`).join('');
+$('mapn').innerHTML=T(`“${pick}” শব্দের সবচেয়ে কাছে: ${near.join(', ')}। `,`Closest to “${pick}”: ${near.join(', ')}. `)+(pick=='apple'?T('বাক্য বদলালে apple-ও জায়গা বদলায়। BERT, GPT-র মতো model এভাবে context ধরে। Word2Vec-এর মতো পুরোনো embedding-এ জায়গা সবসময় একটাই থাকে।','Change the sentence and apple moves. Models such as BERT and GPT catch context this way. In older embeddings such as Word2Vec, the position is always the same.'):T('মানচিত্রটা বোঝানোর জন্য আঁকা, আসলে শত শত দিক (dimension) থাকে।','This map is drawn for illustration. Real embeddings have hundreds of dimensions.'))};
+const pk=g=>{if(g){pick=g.dataset.w;draw()}};
+map.onclick=e=>pk(e.target.closest('[data-w]'));map.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();pk(e.target.closest('[data-w]'))}};
+$('ctx').onclick=e=>{const b=e.target.closest('button');if(b){cx=b.dataset.c;pick='apple';draw();$('ctx').querySelector(`[data-c=${cx}]`).focus()}};
+draw();const ro=new ResizeObserver(draw);ro.observe(map);
+
+/* evaluation */
+const M=[['আপনি ১০ লাখ টাকা জিতেছেন!','You won 10 lakh taka!',1],['কালকের class ১০টায়','Class is at 10 tomorrow',0],['Meeting-এর notes পাঠালাম','Sending the meeting notes',0],['এখনই click করুন, free iPhone','Click now, free iPhone',1],['তোমার order পাঠানো হয়েছে','Your order has shipped',0],['জন্মদিনের শুভেচ্ছা!','Happy birthday!',0],['বিদ্যুৎ বিল তৈরি হয়েছে','Your electricity bill is ready',0],['Assignment-এর শেষ তারিখ','Assignment deadline',0],['আজ free delivery','Free delivery today',0],['বাসায় কখন আসবে?','When are you coming home?',0]];
+const D0=[1,0,0,0,0,0,0,0,1,0];let G=[...D0];
+const lbl=x=>x?'Spam':T('ঠিক আছে','OK');
+const ev=()=>{let tp=0,fp=0,fn=0,tn=0;M.forEach((m,i)=>m[2]?G[i]?tp++:fn++:G[i]?fp++:tn++);
+$('mails').innerHTML=`<div class="mail"><b>Email</b><b><small>${T('আসলে','Actual')}</small></b><b style="width:104px;text-align:center"><small>Model</small></b></div>`+M.map((m,i)=>`<div class="mail"><div>${T(m[0],m[1])}</div><span>${lbl(m[2])}</span><button data-i="${i}" class="${G[i]!=m[2]?'w':''}">${lbl(G[i])}</button></div>`).join('');
+$('cm').innerHTML=[[tp,'True positive','Spam ধরেছে','spam caught'],[fn,'False negative','Spam ছেড়ে দিয়েছে','spam missed',1],[fp,'False positive','ভালো email-কে spam বলেছে','good email called spam',1],[tn,'True negative','ভালো email চিনেছে','good email recognised']].map(c=>`<div class="${c[4]?'bad':''}"><b>${c[0]}</b>${c[1]}<br><small>${T(c[2],c[3])}</small></div>`).join('');
+const pr=tp+fp?tp/(tp+fp):0,re=tp/(tp+fn),f=pr+re?2*pr*re/(pr+re):0,q=x=>Math.round(x*100),ac=q((tp+tn)/10);
+$('met').innerHTML=[['Accuracy',ac],['Precision',q(pr)],['Recall',q(re)],['F1 score',q(f)]].map(x=>bar(x[0],x[1],'var(--link)')).join('');
+const n=$('metn');n.className='note'+(re<1||fp?' bad':'');
+n.innerHTML=!tp&&!fp?T(`Accuracy ${ac}%, শুনতে দারুণ। কিন্তু একটা spam-ও ধরেনি, recall 0%! তাই শুধু accuracy দেখলে ঠকবে।`,`Accuracy ${ac}% sounds great. But it caught no spam at all: recall is 0%! Accuracy alone can fool you.`):re==1&&!fp?T('সব ঠিক। বাস্তবে এমন হলে বরং সন্দেহ করো: model হয়তো training data মুখস্থ করেছে।','All correct. In real life, be suspicious: the model may have memorised the training data.'):T(`Precision: “spam” বলা ${tp+fp}টার মধ্যে ${tp}টা সত্যিই spam। Recall: আসল ${tp+fn}টা spam-এর মধ্যে ${tp}টা ধরা পড়েছে।`,`Precision: of ${tp+fp} called “spam”, ${tp} really are. Recall: of ${tp+fn} real spam, ${tp} caught.`)};
+$('mails').onclick=e=>{const b=e.target.closest('button');if(b){const i=b.dataset.i;G[i]=1-G[i];ev();$('mails').querySelector(`[data-i="${i}"]`).focus()}};
+$('lazy').onclick=()=>{G=M.map(()=>0);ev()};$('perfect').onclick=()=>{G=M.map(m=>m[2]);ev()};$('mreset').onclick=()=>{G=[...D0];ev()};ev();
+$('fit').innerHTML=[['Overfitting',99,62,'Training-এ দারুণ, নতুন data-তে খারাপ। উত্তর মুখস্থ করা ছাত্রের মতো।','Great in training, poor on new data. Like a student who memorised answers.'],['Underfitting',58,55,'দুই জায়গাতেই খারাপ। ঠিকমতো শেখেইনি।','Poor in both. It has not learned enough.']].map(x=>`<div><b>${x[0]}</b>${bar('Training',x[1],'var(--link)')}<div style="height:6px"></div>${bar('Test',x[2],'#ff5fa2')}<p>${T(x[3],x[4])}</p></div>`).join('');
+
+/* tokenizer */
+const seg=s=>window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('bn',{granularity:'grapheme'}).segment(s)].map(x=>x.segment):[...s];
+const pre=['un','re','dis','mis','pre'],suf=['ization','ness','less','ment','ing','ful','est','ers','ed','ly','er','s'],bs=['গুলোর','গুলোকে','গুলো','গুলি','দের','টার','টা','টি','তে','ের','কে','র'];
+const sub=w=>{const l=w.toLowerCase();let a='',z='',m=w;
+if(/[ঀ-৿]/.test(w)){const s=bs.find(x=>w.endsWith(x)&&w.length-x.length>=3);return s?[w.slice(0,-s.length),s]:[w]}
+if(/^(unhappi|happi)ness$/.test(l))return l[0]=='u'?['un','happy','ness']:['happy','ness'];
+const p=pre.find(x=>l.startsWith(x)&&l.length-x.length>=4&&/^(unh|unk|unl|unf|uns|unu|rep|reb|redo|rew|reu|dis[alo]|mis[tlup]|pre[vhp])/.test(l));if(p){a=w.slice(0,p.length);m=w.slice(p.length)}
+const s=suf.find(x=>m.toLowerCase().endsWith(x)&&m.length-x.length>=3&&!(x=='s'&&/(ss|us|is)$/i.test(m))&&!(/^(er|est|ed)$/.test(x)&&m.length-x.length<4));if(s){z=m.slice(-s.length);m=m.slice(0,-s.length)}
+return[a,m,z].filter(Boolean)};
+const wds=s=>s.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}]+)*|\p{Extended_Pictographic}️?|[^\s\p{L}\p{M}\p{N}]/gu)||[];
+const TM=[['Sentence',s=>(s.match(/[^.!?।]+[.!?।]*|[.!?।]+/g)||[]).map(x=>x.trim()).filter(Boolean),'বাক্য ধরে কাটা। দাড়ি, প্রশ্ন বা বিস্ময় চিহ্ন দেখে বোঝা যায় কোথায় বাক্য শেষ।','Cut by sentence. A full stop, question mark or exclamation mark shows where one ends.'],
+['Word',wds,'শব্দ ধরে কাটা। চিহ্নগুলোও আলাদা token হয়েছে। “not” একটা আলাদা token, তাই অর্থ ধরা সহজ।','Cut by word. Punctuation marks become tokens too. “not” is its own token, so the meaning is easy to catch.'],
+['Character',s=>seg(s.replace(/\s+/g,'')),'অক্ষর ধরে কাটা। নতুন বা ভুল বানানের শব্দেও আটকায় না, কিন্তু token অনেক বেড়ে যায় আর একা একটা অক্ষরের অর্থ কম।','Cut by character. New or misspelled words are no problem, but there are many tokens and one letter means little alone.'],
+['Subword',s=>wds(s).flatMap(sub),'শব্দের ভেতরের অর্থপূর্ণ অংশে কাটা। unhappiness না চিনলেও un (না) + happy (খুশি) + ness চিনলে অর্থ ধরা যায়। GPT আর BERT এই উপায়েই কাটে। আসল model টুকরোগুলো data থেকে শেখে, তাই ভাগ একটু আলাদা হতে পারে।','Cut into meaningful parts of words. Even if unhappiness is new, un + happy + ness gives the meaning. GPT and BERT use this way. Real models learn the pieces from data, so the split may differ a little.']];
+const TP=['Hi. I am not loving this movie.','unhappiness','হাই। আমি সিনেমাটা দেখেছি। ছেলেগুলো ভালো!','My name is Rafi! I am from Dhaka.'];
+let md=3,ct=0;$('tin').value=TP[1];
+const cut=()=>{const c=$('cut'),a=TM[md][1]($('tin').value).slice(0,120);clearTimeout(ct);c.classList.remove('run');void c.offsetWidth;c.classList.add('joined','run');
+$('words').innerHTML=a.map(x=>`<span class="chip">${esc(x)}</span>`).join('');ct=setTimeout(()=>c.classList.remove('joined'),still?0:700);
+$('tmode').innerHTML=TM.map((m,i)=>`<button data-i="${i}" style="${i==md?'background:#ffe45c;color:#11152b;border-color:#ffe45c':''}" aria-pressed="${i==md}">${m[0]}</button>`).join('');
+$('tsay').innerHTML=T(`<b>${a.length}টা token।</b> ${TM[md][2]}`,`<b>${a.length} token${a.length==1?'':'s'}.</b> ${TM[md][3]}`)};
+$('tpre').innerHTML=TP.map((t,i)=>`<button data-i="${i}">${t}</button>`).join('');
+$('tpre').onclick=e=>{const b=e.target.closest('button');if(b){$('tin').value=TP[b.dataset.i];cut()}};
+$('tmode').onclick=e=>{const b=e.target.closest('button');if(b){md=+b.dataset.i;cut();$('tmode').children[md].focus()}};
+$('tin').oninput=cut;cut();
+
+/* cleaning lab */
+const EM={'😍':'heart_eyes','😭':'crying_face','😊':'smiling_face','😀':'grinning_face','😂':'laughing_face','😡':'angry_face','👍':'thumbs_up','👎':'thumbs_down','❤':'red_heart','🔥':'fire','😢':'crying_face'};
+const CT={"i'm":'I am',"can't":'cannot',"won't":'will not',"it's":'it is',"let's":'let us',"that's":'that is',"he's":'he is',"she's":'she is'};
+const VO=new Set('hi hello movie love loving so good great bad book very food cool been see too will all class phone really happy please'.split(' ')),SP={recieve:'receive',teh:'the',gud:'good',luv:'love',thier:'their',vry:'very'};
+const SW=new Set('i am is are was were a an the this that it he she we you they of to in on at and or be my your do does did has have had so for with আমি এই একটা এবং ও আর এটা সেটা'.split(' ')),NG=new Set('not no never না নয় নেই cannot'.split(' '));
+const ep=/(\p{Extended_Pictographic})️?/gu;
+const H=['Handle','সামলাও','Handle'],X=['Remove','মুছে দাও','Remove'],S=['Skip','বাদ দাও এই ধাপ','Skip step'],O=['Handle','চালাও','Apply'];
+const ST=[
+['HTML removal',s=>s.replace(/<[^>]+>/g,' '),[O,S],'<p>-এর মতো tag পাতার সাজের জন্য, অর্থের জন্য নয়।','Tags such as <p> are for page layout, not meaning.'],
+['URL handling',(s,m)=>s.replace(/https?:\/\/\S+|www\.\S+/g,m=='Remove'?' ':' url '),[H,X,S],'মুছতে পারো, বা link ছিল এটা মনে রাখতে “url” বসাতে পারো।','Remove it, or write “url” to remember that a link was there.'],
+['Mention handling',(s,m)=>s.replace(/@([\p{L}\p{M}\p{N}_]+)/gu,m=='Remove'?' ':'$1'),[H,X,S],'@Rafi: নাম দরকার হলে শুধু @ সরাও, না হলে পুরোটা মুছো।','@Rafi: if the name matters drop only the @, otherwise remove it all.'],
+['Hashtag handling',(s,m)=>s.replace(/#([\p{L}\p{M}\p{N}_]+)/gu,(a,w)=>m=='Remove'?' ':w.replace(/([a-z])([A-Z])/g,'$1 $2')),[H,X,S],'Trend খুঁজলে hashtag জরুরি। তখন #MovieNight → Movie Night।','When you study trends, hashtags matter. Then #MovieNight → Movie Night.'],
+['Unicode normalization',s=>s.replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[À-ɏ]/g,c=>c.normalize('NFD').replace(/[̀-ͯ]/g,'')),[O,S],'একই অক্ষরের নানা রূপ এক করা: é → e।','Bring variants of a letter to one form: é → e.'],
+['Contraction handling',s=>s.replace(/\b[a-z]+'[a-z]+\b/gi,w=>CT[w.toLowerCase()]||w.replace(/n't$/i,' not').replace(/'re$/i,' are').replace(/'ve$/i,' have').replace(/'ll$/i,' will')),[O,S],'ছোট রূপ খুলে লেখা: I\'m → I am, don\'t → do not।','Open short forms: I\'m → I am, don\'t → do not.'],
+['Emoji handling',(s,m)=>s.replace(ep,(a,c)=>m=='Remove'?' ':` ${EM[c]||'emoji'} `),[H,X,S],'মতামত বুঝতে emoji জরুরি। তাই মুছে না দিয়ে শব্দে বদলাও।','For opinions, emoji matter. Turn them into words instead of removing them.'],
+['Lowercasing',s=>s.toLowerCase(),[O,S],'NOT আর not যেন এক শব্দ হয়। বাংলায় বড়-ছোট হাত নেই।','So that NOT and not count as one word. Bangla has no upper or lower case.'],
+['Repeated characters',s=>s.replace(/(\p{L}\p{M}*|[^\s\p{L}\p{M}\p{N}])\1{2,}/gu,'$1$1'),[O,S],'তিন বা বেশি একই অক্ষর দুটোতে নামাও: hiiiii → hii।','Bring three or more repeats down to two: hiiiii → hii.'],
+['Punctuation handling',s=>s.replace(/[^\p{L}\p{M}\p{N}\s_\p{Extended_Pictographic}]/gu,' '),[O,S],'! ? : , চিহ্ন সরানো। প্রশ্ন চেনা কাজ হলে “?” রেখে দিও।','Take out marks like ! ? : , but keep “?” if your task is to spot questions.'],
+['Spell correction',s=>s.replace(/[a-z]+/g,w=>{if(SP[w])return SP[w];if(VO.has(w))return w;const c=w.replace(/(.)\1+/g,'$1');return c!=w&&VO.has(c)?c:w}),[O,S],'hii → hi, moviiee → movie। আগে অক্ষর কমানোয় কাজ সহজ হয়েছে।','hii → hi, moviiee → movie. Trimming repeats first made this easier.'],
+['Stop-word handling',(s,m)=>s.split(/\s+/).filter(w=>!SW.has(w.toLowerCase())&&(m!='Remove'||!NG.has(w.toLowerCase()))).join(' '),[['Handle','not রেখে মুছো','Remove, keep “not”'],['Remove','not-ও মুছো','Remove “not” too'],S],'the, is, this খুব সাধারণ শব্দ। কিন্তু not বা “না” মুছলে অর্থ উল্টে যায়।','the, is, this are very common words. But removing “not” flips the meaning.'],
+['Noise removal',s=>s.replace(/\s+/g,' ').trim(),[O,S],'বাড়তি ফাঁকা জায়গা সরিয়ে শেষ করা।','Finish by clearing the extra spaces.']];
+const LP=[['English',"<p>Hiiiii @Rafi!!! 😍 I'm NOT loving this moviieee 😭 Such a cliché. Check: https://abc.com #MovieNight</p>"],['বাংলা',"<p>হাই @রাফি!!! 😍 সিনেমাটা একদম ভালো না 😭 দেখো: https://abc.com #মুভিনাইট</p>"]];
+let mo=ST.map(s=>s[2][0][0]),cur=0,lt=0,RS=[];mo[1]=mo[2]='Remove';$('lin').value=LP[0][1];
+const PO=new Set('love loving loved like good great happy best excellent amazing heart_eyes smiling_face grinning_face thumbs_up red_heart 😍 😊 👍 ❤ ভালো সুন্দর দারুণ'.split(' ')),NE=new Set('bad worst sad hate boring awful terrible crying_face angry_face thumbs_down 😭 😢 😡 👎 খারাপ বাজে'.split(' '));
+const senti=s=>{const t=(s.toLowerCase().replace(/n't\b/g,' not').match(/[\p{L}\p{M}_]+|\p{Extended_Pictographic}/gu)||[]);let n=0;t.forEach((w,i)=>{let v=PO.has(w)?1:NE.has(w)?-1:0;if(v&&/[a-zঅ-হ]/.test(w)&&!w.includes('_')){if(t.slice(Math.max(0,i-2),i).some(x=>/^(not|no|never|cannot)$/.test(x))||/^(না|নয়|নেই)$/.test(t[i+1]||''))v=-v}n+=v});return n};
+const diff=(a,b)=>{const A=seg(a),B=seg(b),n=A.length,m=B.length,d=Array.from({length:n+1},()=>new Uint16Array(m+1));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)d[i][j]=A[i]==B[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+let i=0,j=0,o='',t='',buf='';const fl=()=>{if(buf)o+=t?`<${t}>${esc(buf)}</${t}>`:esc(buf);buf=''},ad=(k,c)=>{if(k!=t){fl();t=k}buf+=c};
+while(i<n||j<m){if(i<n&&j<m&&A[i]==B[j]){ad('',A[i]);i++;j++}else if(i<n&&(j>=m||d[i+1][j]>=d[i][j+1]))ad('del',A[i++]);else ad('ins',B[j++])}fl();return o};
+const calc=()=>{let s=$('lin').value;RS=ST.map((x,i)=>{const a=s;if(mo[i]!='Skip')s=x[1](s,mo[i]);return[a,s]})};
+const bt=()=>{$('lplay').innerHTML=lt?T('থামাও','Pause'):T('১৩টা ধাপ চালাও','Play 13 steps');$('notbtn').innerHTML=mo[11]=='Remove'?T('“not” ফিরিয়ে দাও','Bring “not” back'):T('“not” মুছলে কী হয়?','What if we remove “not”?')};
+const lv=()=>{calc();const f=cur==13,[a,b]=f?[0,RS[12][1]]:RS[cur];
+$('strip').innerHTML=f?(b?b.split(/\s+/).map((w,i)=>`<span class="chip pop" style="--i:${i/2};margin:4px 8px 4px 0;background:#ffe45c">${esc(w)}</span>`).join(''):'…'):diff(a,b)||'…';
+$('lname').innerHTML=f?T('সব ধাপ শেষ: পরিষ্কার token','All steps done: clean tokens'):T(`ধাপ ${cur+1}/13: ${ST[cur][0]}`,`Step ${cur+1} of 13: ${ST[cur][0]}`)+(mo[cur]=='Skip'?T(' (এই ধাপ বাদ)',' (skipped)'):a==b?T(' (এখানে বদলানোর কিছু নেই)',' (nothing to change here)'):'');
+const n=senti(RS[12][1]),o=senti($('lin').value);
+$('verd').innerHTML=T('পরিষ্কার লেখা পড়ে model-এর মত','Model opinion after cleaning')+`<b>${n>0?'Positive':n<0?'Negative':'Neutral'}</b>`;
+const bad=Math.sign(n)!=Math.sign(o),q=$('lnote');q.className='note'+(bad?' bad':'');
+q.innerHTML=bad?T('অর্থ বদলে গেছে! বেশি মুছে ফেলায় আসল মতামত হারিয়ে গেছে। এই ভুলটাই সবচেয়ে বেশি হয়।','The meaning has changed! Too much was removed and the real opinion is lost. This is the most common mistake.'):T('লেখা পরিষ্কার হয়েছে, মতামতও ঠিক আছে।','The text is clean and the opinion is intact.');
+$('steps').innerHTML=ST.map((s,i)=>`<div class="st ${i==cur?'now':''}"><h3><button class="nm" data-s="${i}">${s[0]}</button></h3><p>${T(esc(s[3]),esc(s[4]))}</p><div class="row">${s[2].map(o=>`<button data-k="${i}" data-m="${o[0]}" aria-pressed="${mo[i]==o[0]}">${T(o[1],o[2])}</button>`).join('')}</div></div>`).join('');bt()};
+const ls=()=>{clearInterval(lt);lt=0};
+$('lplay').onclick=()=>{if(lt){ls();bt();return}cur=0;lt=setInterval(()=>{cur++;if(cur==13)ls();lv()},still?3000:2300);lv()};
+$('notbtn').onclick=()=>{ls();mo[11]=mo[11]=='Remove'?'Handle':'Remove';cur=11;lv()};
+$('steps').onclick=e=>{const b=e.target.closest('button');if(!b)return;ls();if(b.dataset.s)cur=+b.dataset.s;else{cur=+b.dataset.k;mo[cur]=b.dataset.m}const sel=b.dataset.s?`[data-s="${cur}"]`:`[data-k="${cur}"][data-m="${b.dataset.m}"]`;lv();$('steps').querySelector(sel).focus({preventScroll:true})};
+$('lpre').innerHTML=LP.map((p,i)=>`<button data-i="${i}">${T(p[0]+' নমুনা',(i?'Bangla':'English')+' sample')}</button>`).join('');
+$('lpre').onclick=e=>{const b=e.target.closest('button');if(b){ls();$('lin').value=LP[b.dataset.i][1];cur=0;lv()}};
+$('lin').oninput=()=>{ls();cur=0;lv()};lv();
+
+/* stemming: word, stem, lemma */
+const WD=[['playing','play','play'],['running','run','run'],['studies','studi','study'],['better','better','good'],['happiness','happi','happiness'],['went','went','go'],['mice','mice','mouse']];
+const WN={playing:['শেষের ing কেটে দিল। ঠিক আছে।','It cut off ing. Works well.','অভিধানে মূল শব্দ play। দুটোই এক।','The dictionary form is play. Both agree.'],running:['ing আর বাড়তি n কেটে দিল।','It cut ing and the extra n.','মূল শব্দ run।','The base form is run.'],studies:['es কেটে দিল। কিন্তু “studi” কোনো আসল শব্দ নয়!','It cut es. But “studi” is not a real word!','মূল রূপ study, একটা আসল শব্দ।','The base form is study, a real word.'],better:['কাটার মতো কিছু পেল না, তাই একই রইল।','It found nothing to cut, so nothing changed.','better হলো good-এর তুলনামূলক রূপ, তাই good। এর জন্য শব্দটা adjective, সেটা জানা লাগে।','better is the comparative of good, so it gives good. It must know the word is an adjective.'],happiness:['ness কেটে happi, এটাও আসল শব্দ নয়।','Cutting ness leaves happi, again not a real word.','happiness নিজেই একটা noun, তাই বদলায় না।','happiness is a noun in its own right, so it stays.'],went:['নিয়মে কাটা যায় না, তাই একই।','No rule applies, so nothing changes.','went হলো go-এর অতীত রূপ।','went is the past form of go.'],mice:['নিয়মে কাটা যায় না, তাই একই।','No rule applies, so nothing changes.','mice হলো mouse-এর বহুবচন।','mice is the plural of mouse.']};
+const sw=i=>{const[w,s,l]=WD[i],n=WN[w];$('wlist').innerHTML=WD.map((x,j)=>`<button data-i="${j}" aria-pressed="${i==j}">${x[0]}</button>`).join('');
+$('stem').innerHTML=s==w?w:`${s}<span class="fall">${w.slice(s.length)}</span>`;$('stemn').innerHTML=T(`${w} → <b>${s}</b>। ${n[0]}`,`${w} → <b>${s}</b>. ${n[1]}`);
+$('lem').innerHTML=`<span class="in2">${l}</span>`;$('lemn').innerHTML=T(`${w} → <b>${l}</b>। ${n[2]}`,`${w} → <b>${l}</b>. ${n[3]}`)};
+sw(2);$('wlist').onclick=e=>{const b=e.target.closest('button');if(b){sw(+b.dataset.i);$('wlist').children[b.dataset.i].focus()}};
+
+/* bag of words machine */
+const BP=[['love / hate','I love this movie\nI hate this movie'],['very very','AI is very very useful'],['love / adore','I love this movie\nI hate this movie\nI adore this movie'],['বাংলা','আমি ভাত খাই\nআমি মাছ খাই\nমাছ আমি খুব খুব ভালোবাসি']];
+let bd=[],bv=[],be=[],bn=0,bt2=0,cnt=1;$('bin').value=BP[0][1];
+const times=(d,w)=>bd[d].filter(x=>x==w).length,val=(d,w)=>{const c=times(d,w);return cnt?c:+(c>0)};
+const bmake=()=>{bd=$('bin').value.split('\n').map(toks).filter(a=>a.length).slice(0,4);bv=[...new Set(bd.flat())];be=[];bd.forEach((d,i)=>d.forEach((w,j)=>be.push([0,i,j])));bd.forEach((d,i)=>bv.forEach((w,j)=>be.push([1,i,j])))};
+const bdraw=()=>{const N=bd.flat().length,c=bn&&bn<=be.length?be[bn-1]:0,end=bn>be.length,fill=Math.min(bn,N),seen=[...new Set(bd.flat().slice(0,fill))],cw=c&&!end?(c[0]?bv[c[2]]:bd[c[1]][c[2]]):'';let z=0;
+const fresh=c&&!c[0]&&bd.flat().slice(0,fill-1).indexOf(cw)<0;
+$('bdocs').innerHTML=bd.map((d,i)=>`<div><b>D${i+1}</b><div class="row">${d.map(w=>{const me=z++;return`<span class="chip ${c&&!end&&(c[0]?c[1]==i&&w==cw:me==fill-1)?'hit':me<fill?'used':''}">${esc(w)}</span>`}).join('')}</div></div>`).join('');
+$('bagin').innerHTML=seen.map(w=>`<span class="chip ${w==cw?'hit':''} ${w==cw&&fresh?'drop':''}">${esc(w)}</span>`).join('');
+$('btab').innerHTML=seen.length?`<table><tr><th>Vocabulary</th>${seen.map(w=>`<th>${esc(w)}</th>`).join('')}</tr>${bd.map((d,i)=>`<tr><td><b>D${i+1}</b></td>${seen.map((w,j)=>{const at=N+i*bv.length+j,ok=bn>at,v=val(i,w);return`<td><i class="${ok&&v?'one':''} ${!end&&bn-1==at?'cur':''}">${ok?v:''}</i></td>`}).join('')}</tr>`).join('')}</table>`:'';
+const q=esc(cw),t=c&&c[0]?times(c[1],cw):0,zeros=bd.reduce((a,d,i)=>a+bv.filter(w=>!times(i,w)).length,0);
+$('bsay').innerHTML=!bd.length?T('উপরে একটা বাক্য লেখো।','Write a sentence above.'):!bn?T('ব্যাগ খালি। চালাও চাপো।','The bag is empty. Press play.'):end?T(`<b>শেষ!</b> Vocabulary-তে ${bv.length}টা আলাদা শব্দ, তাই প্রতিটা vector-এ ${bv.length}টা সংখ্যা। ${bd.length*bv.length}টা ঘরের মধ্যে ${zeros}টা শূন্য।`,`<b>Done!</b> The vocabulary has ${bv.length} unique words, so every vector has ${bv.length} numbers. ${zeros} of the ${bd.length*bv.length} cells are zero.`):!c[0]?fresh?T(`<b>Vocabulary বানানো:</b> “${q}” নতুন শব্দ, তাই ব্যাগে ঢুকল।`,`<b>Building the vocabulary:</b> “${q}” is new, so it goes in the bag.`):T(`<b>Vocabulary বানানো:</b> “${q}” আগে থেকেই আছে। Vocabulary-তে একটা শব্দ একবারই থাকে।`,`<b>Building the vocabulary:</b> “${q}” is already there. Each word is listed only once.`):t?T(`<b>Vector বানানো:</b> D${c[1]+1}-এ “${q}” ${t} বার আছে, তাই ${val(c[1],cw)}।`,`<b>Building the vector:</b> D${c[1]+1} has “${q}” ${t} time${t>1?'s':''}, so it gets ${val(c[1],cw)}.`):T(`<b>Vector বানানো:</b> D${c[1]+1}-এ “${q}” নেই, তাই 0। Vocabulary-র ক্রম সব document-এ একই থাকে।`,`<b>Building the vector:</b> D${c[1]+1} does not have “${q}”, so it gets 0. The vocabulary order stays the same for every document.`);
+$('bplay').innerHTML=bt2?T('থামাও','Pause'):T('শব্দগুলো ব্যাগে ভরো','Fill the bag');$('bcnt').setAttribute('aria-pressed',!!cnt);$('bbin').setAttribute('aria-pressed',!cnt)};
+const bst=()=>{clearInterval(bt2);bt2=0},bfin=()=>{bst();bmake();bn=be.length+1;bdraw()};
+$('bplay').onclick=()=>{if(bt2){bst();bdraw();return}if(!be.length)return;if(bn>be.length)bn=0;bt2=setInterval(()=>{bn++;if(bn>be.length)bst();bdraw()},still?1800:1100);bn++;bdraw()};
+$('bstep').onclick=()=>{bst();if(!be.length)return;bn=bn>be.length?1:bn+1;bdraw()};$('bend').onclick=bfin;
+$('bcnt').onclick=()=>{cnt=1;bdraw()};$('bbin').onclick=()=>{cnt=0;bdraw()};$('bin').oninput=bfin;
+$('bpre').innerHTML=BP.map((b,i)=>`<button data-i="${i}">${b[0]}</button>`).join('');
+$('bpre').onclick=e=>{const b=e.target.closest('button');if(b){$('bin').value=BP[b.dataset.i][1];bfin()}};bfin();
+const VS=[50,200,1000,4000,10000,50000];
+const vz=()=>{const v=VS[$('voc').value],pc=100-2000/v,on=Math.round(400*20/v),f=v.toLocaleString('en-US');$('vocl').innerHTML=T(`Vocabulary: ${f}টা শব্দ`,`Vocabulary: ${f} words`);
+$('cells').innerHTML=Array.from({length:400},(_,i)=>`<i class="${(i*149+37)%400<on?'one':''}"></i>`).join('');
+$('vocn').innerHTML=T(`${f}টা ঘরের মধ্যে ${(v-20).toLocaleString('en-US')}টা শূন্য: ${+pc.toFixed(2)}%।${on<1?' ছবিতে আর একটা রঙিন ঘরও দেখানো যায় না।':''}`,`${(v-20).toLocaleString('en-US')} of ${f} cells are zero: ${+pc.toFixed(2)}%.${on<1?' Too few to colour even one square in the picture.':''}`)};
+$('voc').oninput=vz;vz();
+{const w=toks('The food is good and the place is clean but the price is high and the service is bad'),c=x=>w.filter(y=>y==x).length;$('freq').innerHTML=['the','is','and','good','bad'].map(x=>`<div class="bar"><span>${x}</span><div><b style="--w:${c(x)*25}%;--c:${/good|bad/.test(x)?'#ff3d8b':'var(--link)'}"></b></div><span>${c(x)}</span></div>`).join('')}
+$('copy').onclick=()=>navigator.clipboard.writeText($('code').textContent).then(()=>$('copied').innerHTML=T('Copy হয়েছে','Copied')).catch(()=>$('copied').innerHTML=T('Copy হলো না, নিজে select করে নাও','Could not copy, select the code instead'));
+
+/* quiz */
+const Q=[
+[['ছবি চেনার কাজ AI-এর কোন শাখায় পড়ে?','Which AI field covers recognising images?'],[['NLP','NLP'],['Computer Vision','Computer Vision'],['Tokenization','Tokenization']],1,['NLP লেখা বা ভাষা নিয়ে কাজ করে, ছবি আর ভিডিও Computer Vision-এর কাজ।','NLP works with text and language. Images and video belong to Computer Vision.']],
+[['Pipeline-এ tokenization-এর ঠিক পরে কী আসে?','What comes right after tokenization in the pipeline?'],[['Feature representation','Feature representation'],['Evaluation','Evaluation'],['Raw text','Raw text']],0,['Token-কে আগে সংখ্যায় বদলাতে হয়, তারপর model সেটা নিতে পারে।','Tokens must become numbers first. Only then can the model use them.']],
+[['unhappiness → un, happy, ness কোন ধরনের tokenization?','unhappiness → un, happy, ness is which kind of tokenization?'],[['Word','Word'],['Character','Character'],['Subword','Subword']],2,['শব্দের ভেতরের অর্থপূর্ণ অংশে ভাগ হয়েছে, তাই subword।','The word is split into meaningful parts, so it is subword.']],
+[['Bag of Words-এর বড় দুর্বলতা কোনটা?','What is the main weakness of Bag of Words?'],[['শব্দের ক্রম আর context হারায়','It loses word order and context'],['শব্দ গুনতে পারে না','It cannot count words'],['শুধু ছবিতে চলে','It only works on images']],0,['“dog bites man” আর “man bites dog” একই সংখ্যা দেয়।','“dog bites man” and “man bites dog” give the same numbers.']],
+[['Sentiment analysis-এ emoji নিয়ে কী করা ভালো?','In sentiment analysis, what is best to do with emoji?'],[['সবসময় মুছে দেওয়া','Always remove them'],['শব্দে বদলে রাখা','Turn them into words and keep them'],['URL বানানো','Turn them into URLs']],1,['Emoji-তে অনেক সময় পুরো মতামত থাকে। তাই handle করো, চোখ বুজে মুছো না।','An emoji can hold the whole opinion. Handle it, do not remove it blindly.']],
+[['“studies” শব্দে lemmatization কী দেয়?','What does lemmatization give for “studies”?'],[['studi','studi'],['study','study'],['stud','stud']],1,['studi হলো stemming-এর ফল। Lemmatization আসল মূল শব্দ study দেয়।','studi is what stemming gives. Lemmatization gives the real base word, study.']],
+[['Model সব email-কে “spam নয়” বলে 80% accuracy পেল। এতে কী বোঝা যায়?','A model calls every email “not spam” and gets 80% accuracy. What does this show?'],[['Model-টা দারুণ','The model is excellent'],['শুধু accuracy দেখা যথেষ্ট নয়','Accuracy alone is not enough'],['Data-তে spam নেই','There is no spam in the data']],1,['একটা spam-ও ধরা পড়েনি, তাই recall 0%। Precision, recall আর F1-ও দেখতে হয়।','No spam was caught, so recall is 0%. You must check precision, recall and F1 too.']],
+[['Vocabulary [i, love, this, movie, hate] হলে “I hate this movie”-এর vector কোনটা?','With the vocabulary [i, love, this, movie, hate], what is the vector of “I hate this movie”?'],[['[1, 0, 1, 1, 1]','[1, 0, 1, 1, 1]'],['[1, 1, 1, 1, 0]','[1, 1, 1, 1, 0]'],['[1, 1, 1, 1, 1]','[1, 1, 1, 1, 1]']],0,['love নেই, তাই দ্বিতীয় ঘর 0। hate আছে, তাই শেষ ঘর 1।','love is absent, so the second cell is 0. hate is present, so the last cell is 1.']],
+[['“AI is very very useful”: CountVectorizer-এ very-এর ঘরে কত বসবে?','“AI is very very useful”: what number goes in the column for very in CountVectorizer?'],[['0','0'],['1','1'],['2','2']],2,['CountVectorizer শুধু আছে কি নেই দেখে না, কতবার আছে সেটাও গোনে।','CountVectorizer does not only check presence. It counts how many times the word appears.']],
+[['Sparse vector মানে কী?','What is a sparse vector?'],[['যার বেশিরভাগ সংখ্যা 0','One where most numbers are 0'],['যার সব সংখ্যা 1','One where every number is 1'],['যেটা খুব ছোট','One that is very short']],0,['Vocabulary বড় হলে একটা document-এ তার সামান্য শব্দই থাকে, বাকি সব ঘর 0।','With a large vocabulary, one document holds only a few of the words. All other cells are 0.']]];
+let an=Q.map(()=>-1);
+const qz=()=>{const d=an.filter(a=>a>=0).length,r=an.filter((a,i)=>a==Q[i][2]).length;$('score').innerHTML=d?T(`${d}টা উত্তর, ${r}টা ঠিক (মোট ${Q.length}টা প্রশ্ন)`,`${r} right out of ${d} answered (${Q.length} questions in all)`):T(`${Q.length}টা প্রশ্ন, উত্তরে চাপ দিলেই ব্যাখ্যা আসবে।`,`${Q.length} questions. Tap an answer to see why.`);
+$('qs').innerHTML=Q.map((q,i)=>`<div class="q"><h3>${T(q[0][0],q[0][1])}</h3><div class="row" style="margin:10px 0">${q[1].map((o,j)=>`<button data-q="${i}" data-o="${j}" ${an[i]>=0?'aria-disabled="true"':''} class="${an[i]<0?'':j==q[2]?'right':j==an[i]?'wrong':''}">${T(o[0],o[1])}</button>`).join('')}</div>${an[i]<0?'':`<p>${an[i]==q[2]?T('<b>ঠিক!</b> ','<b>Correct!</b> '):T('<b>ভুল হয়েছে।</b> ','<b>Not quite.</b> ')}${T(q[3][0],q[3][1])}</p>`}</div>`).join('')};
+$('qs').onclick=e=>{const b=e.target.closest('button');if(b&&an[b.dataset.q]<0){an[b.dataset.q]=+b.dataset.o;const s=`[data-q="${b.dataset.q}"][data-o="${b.dataset.o}"]`;qz();$('qs').querySelector(s).focus({preventScroll:true})}};
+$('qreset').onclick=()=>{an=Q.map(()=>-1);qz()};qz();
+}
+</script></body></html>
